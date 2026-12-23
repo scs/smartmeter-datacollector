@@ -1,7 +1,10 @@
+# syntax=docker/dockerfile:1
+
 ####################
 # Builder
 ####################
-FROM python:3.13-alpine AS builder
+# The wheel is pure Python, so the builder always runs natively (no QEMU emulation).
+FROM --platform=$BUILDPLATFORM python:3.13-alpine AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -9,9 +12,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN pip3 install --no-cache-dir poetry~=2.1
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip3 install poetry~=2.1 poetry-plugin-export
 
-COPY . ./
+# Locked, hashed runtime dependencies; only invalidated by changes to the lock file.
+COPY pyproject.toml poetry.lock README.md ./
+RUN poetry export --only main --no-ansi --output requirements.txt
+
+COPY smartmeter_datacollector ./smartmeter_datacollector
 
 # Build wheel
 RUN poetry build --format=wheel --no-ansi --output="./dist"
@@ -27,12 +35,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Copy the built wheel from builder stage
-COPY --from=builder /app/dist/*.whl /tmp/
+RUN apk add --no-cache tzdata
 
-RUN apk add --no-cache tzdata \
-    && pip3 install --no-cache-dir /tmp/*.whl \
-    && rm /tmp/*.whl
+# Dependencies first, so source changes don't reinstall them
+COPY --from=builder /app/requirements.txt /tmp/requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip3 install --require-hashes -r /tmp/requirements.txt
+
+COPY --from=builder /app/dist/*.whl /tmp/
+RUN pip3 install --no-cache-dir --no-deps /tmp/*.whl \
+    && rm /tmp/*.whl /tmp/requirements.txt
 
 # Create default config file
 RUN mkdir /data && smartmeter-datacollector -s -c /data/datacollector.ini
