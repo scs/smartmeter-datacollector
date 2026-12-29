@@ -1,3 +1,13 @@
+smartmeter-datacollector (2.1.0-1) unstable; urgency=low
+
+  * add optional per-meter scaling and unit conversion (PR #90)
+  * add Docker container image build (PR #92)
+  * fix parsing of messages without push-object list (PR #91)
+  * fix app starting & stopping issue
+  * update all dependencies
+
+ -- Supercomputing Systems AG <info@scs.ch>  Tue, 29 Dec 2026 10:10:00 +0100
+
 smartmeter-datacollector (2.0.0-1) unstable; urgency=low
 
   * add MqttRlDspSink based on VSE industry document RL-DSP with a modified MQTT topic and payload structure
