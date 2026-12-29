@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2024 IBW Technik AG
+# Copyright (C) 2026 Supercomputing Systems AG
 # This file is part of smartmeter-datacollector.
 #
 # SPDX-License-Identifier: GPL-2.0-only
